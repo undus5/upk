@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Kdenlive
+Icon=kdenlive
+Exec=
+Terminal=false
+Type=Application
+MimeType=text/plain;
+Categories=Video;
+StartupNotify=true
