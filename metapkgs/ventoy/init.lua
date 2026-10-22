@@ -12,9 +12,6 @@ function m.install ()
       ok = install_cli_script(pkg_id, cli_path)
    end
    if ok then
-      ok = install_cli_script(pkg_id, "ventoy-gui.sh")
-   end
-   if ok then
       m.enable()
    end
 end
