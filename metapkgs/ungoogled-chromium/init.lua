@@ -19,8 +19,13 @@ function fetch_remote_version (channel)
    json = require("json")
 
    f = io.popen(github_curl_cmdl(release_api))
-   release_json_table = json.decode(f:read("a"))
+   local json_str = f:read("a")
    f:close()
+   if not json_str then
+      io.stderr:write(string.format("[%s] error: json_str is nil", pkg_id))
+      return false
+   end
+   release_json_table = json.decode(json_str)
 
    release_versions = {}
    for i, v in ipairs(release_json_table) do
@@ -105,6 +110,10 @@ function m.install ()
    io.write(string.format("[%s] fetching release info ... ", pkg_id))
 
    remote_version = fetch_remote_version()
+   if not remote_version then
+      io.write("failed\n")
+      return false
+   end
 
    outdated = is_local_version_outdated(remote_version)
 

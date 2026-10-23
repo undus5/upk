@@ -22,8 +22,14 @@ function fetch_release ()
 
    local cmdl = "curl -s " .. url
    local f = io.popen(cmdl)
-   json_table = json.decode(f:read("a"))
+   local json_str = f:read("a")
    f:close()
+   if not json_str then
+      io.write("failed\n")
+      io.stderr:write(string.format("[%s] error: json_str is nil", pkg_id))
+      return false
+   end
+   json_table = json.decode(json_str)
 
    if not json_table[1] or not json_table[1].version then
       return false

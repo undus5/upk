@@ -196,8 +196,14 @@ function fetch_github_release (pkg_id, github_repo, filename_pattern, api_url, q
 
    local cmdl = github_curl_cmdl(url)
    local f = io.popen(cmdl)
-   json_table = json.decode(f:read("a"))
+   local json_str = f:read("a")
    f:close()
+   if not json_str then
+      io.write("failed\n")
+      io.stderr:write(string.format("[%s] error: json_str is nil", pkg_id))
+      return false
+   end
+   json_table = json.decode(json_str)
 
    local releases
    if json_table[1] and json_table[1].tag_name then
