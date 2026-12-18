@@ -25,29 +25,30 @@ function m.fetch (id)
    end
    remote_version = obj[1].version:sub(3)
 
-   local f_arch = { x86_64 = "amd64", aarch64 = "arm64" }
+   local dl_arch = { x86_64 = "amd64", aarch64 = "arm64" }
+   if not dl_arch[cpu_arch] then
+      io.stderr:write(string.format(
+         "[%s] cpu arch not supported: %s\n", id, cpu_arch
+      ))
+      return false
+   end
 
-   -- for _, f in ipairs(obj[1].files) do
-   --    local match
-   --    match = f.filename:match("^[%w%.]+linux%-amd64[%a%.]+$")
-   --    if match then
-   --       filename = match
-   --       download_url = "https://go.dev/dl/" .. filename
-   --       break
-   --    end
-   -- end
+   local cap, download_name, download_url
+   local dl_pattern = "^[%w%.]+linux%-" .. dl_arch[cpu_arch] .. "[%a%.]+$"
+   for _, f in ipairs(obj[1].files) do
+      cap = f.filename:match(dl_pattern)
+      if cap then
+         download_name = cap
+         download_url = "https://go.dev/dl/" .. download_name
+         break
+      end
+   end
 
-
-   -- local dl_arch = { x86_64 = "amd64", aarch64 = "arm64" }
-   -- local dlname_tpl = string.format(
-   --    "caddy_%s_linux_%s.tar.gz",
-   --    vmark, dl_arch[cpu_arch]
-   -- )
-   -- local db = load_db(id)
-   -- db.remote_version = rver
-   -- db.download_name = dlname
-   -- db.download_url = dlurl
-   -- return save_db(id, db)
+   local db = load_db(id)
+   db.remote_version = remote_version
+   db.download_name = download_name
+   db.download_url = download_url
+   return save_db(id, db)
 end
 
 function m.pull (id)
