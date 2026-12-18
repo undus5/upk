@@ -1,0 +1,27 @@
+m = {}
+
+m.type = "app"
+
+m.resources = {
+   { type = "copylink", basename = "aria2.sh" },
+}
+
+function m.fetch (id)
+   local db = load_db(id)
+   db.local_version = "locked"
+   return save_db(id, db)
+end
+
+function m.pull (id)
+   return false
+end
+
+function m.unpack (id)
+   return false
+end
+
+function m.info (id)
+   io.write("[aria2] repo: https://github.com/aria2/aria2\n")
+end
+
+return m

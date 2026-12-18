@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=PDFsam Basic
+Comment=Open source desktop application to split, merge, rotate and mix PDF files
+Exec= %F
+Icon=pdfsam
+MimeType=application/pdf
+Terminal=false
+Categories=Office;
+Type=Application
