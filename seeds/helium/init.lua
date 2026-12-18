@@ -3,7 +3,7 @@ m = {}
 m.type = "app"
 
 m.resources = {
-   { type = "icon", basename = "helium.png" },
+   { type = "icon", basename = "helium.svg" },
    { type = "entry", basename = "helium.desktop", exec = "helium.AppImage" },
 }
 

@@ -292,7 +292,14 @@ function info (id)
       io.stderr:write(string.format("[%s] [error] prop not found: info\n", id))
       return false
    end
-   return seed.info()
+   local db = load_db(id)
+   if not db then
+      return false
+   end
+   if string.len(db.local_version) > 0 then
+      io.write(string.format("[%s] local_version: %s\n", id, db.local_version))
+   end
+   return seed.info(id)
 end
 
 function download_file (download_url, save_path)
@@ -337,10 +344,6 @@ function up_to_date (id)
    if not db then
       return false
    end
-   if db.local_version == "locked" then
-      io.write(string.format("[%s] version locked, skipped\n", id))
-      return true
-   end
    if db.local_version == db.remote_version then
       io.write(string.format("[%s] up-to-date, skipped\n", id))
       return true
@@ -356,10 +359,6 @@ function fetch (id)
    end
    local db = load_db(id)
    if not db then
-      return false
-   end
-   if db.local_version == "locked" then
-      io.write(string.format("[%s] version locked, skipped\n", id))
       return false
    end
    io.write(string.format("[%s] fetch release ...\n", id))
@@ -437,6 +436,10 @@ function replace (id)
       return false
    end
 
+   if seed.type == "font" then
+      os.execute("fc-cache -f")
+   end
+
    local db = load_db(id)
    if not db then
       return false
@@ -478,12 +481,12 @@ function test_resource (id, r, how)
    end
    local seed_path = seed_dir .. "/" .. id
    local end_path = end_dir(id) .. "/" .. id
-   if not r.basename then
-      io.stderr:write(string.format("[%s] [error] invalid resource: %s.basename\n", id, r.type))
-      return false
-   end
    local basefile_group = { icon = 1, copy = 1, copylink = 1, entry = 1 }
    if basefile_group[r.type] then
+      if not r.basename then
+         io.stderr:write(string.format("[%s] [error] invalid resource: %s.basename\n", id, r.type))
+         return false
+      end
       local basename_fp = seed_path .. "/" .. r.basename
       if not file_exists(basename_fp) then
          io.stderr:write(string.format("[error] file not found: %s\n", basename_fp))
@@ -501,6 +504,16 @@ function test_resource (id, r, how)
          io.stderr:write(string.format("[error] file not found: %s\n", exec_fp))
          return false
       end
+   end
+   if not r.basename and r.type == "link" then
+      if r.exec:match("/") then
+         r.basename = r.exec:match("/[^/]+$"):sub(2)
+      else
+         r.basename = r.exec
+      end
+   end
+   if r.type == "copylink" then
+      r.exec = r.basename
    end
    return true
 end
@@ -604,7 +617,6 @@ function link_resources (id, how)
       elseif r.type == "link" then
          ln_resource(id, r, how)
       elseif r.type == "copylink" then
-         r.exec = r.basename
          if put_resource(id, r, how, end_path) and ln_resource(id, r, how) then end
       elseif r.type == "entry" then
          ln_entry(id, r, how)
