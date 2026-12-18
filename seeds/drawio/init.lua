@@ -40,7 +40,9 @@ function m.unpack (id)
 end
 
 function m.info (id)
-   io.write("[drawio] repo: https://github.com/jgraph/drawio-desktop\n")
+   io.write(string.format(
+      "[%s] repo: https://github.com/jgraph/drawio-desktop\n", id
+   ))
 end
 
 return m

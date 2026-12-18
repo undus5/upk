@@ -56,14 +56,15 @@ end
 function str2time (date_str)
    local date_pattern = "^(%d%d%d%d)-(%d%d)-(%d%d)T(%d%d):(%d%d):(%d%d)"
    local y, mon, d, h, min, s = date_str:match(date_pattern)
-   local date_tbl = { year=y, month=mon, day=d, hour=h, min=min, sec=s }
-   for k, v in pairs(date_tbl) do
-      if not v then
-         io.stderr:write("[error] invalid date string: " .. date_str .. "\n")
-         return nil
-      end
+   local date_obj = { year=y, month=mon, day=d, hour=h, min=min, sec=s }
+   local ok, timestamp = pcall(function ()
+      return os.time(date_obj)
+   end)
+   if not ok then
+      io.stderr:write("[error] invalid date string: " .. date_str .. "\n")
+      return nil
    end
-   return os.time(date_tbl)
+   return timestamp
 end
 
 --------------------------------------------------------------------------------
@@ -477,19 +478,19 @@ function test_resource (id, r, how)
    end
    local seed_path = seed_dir .. "/" .. id
    local end_path = end_dir(id) .. "/" .. id
-   local basename_group = { icon = 1, copy = 1, copylink = 1, entry = 1 }
-   local exec_group = { link = 1, entry = 1 }
-   if basename_group[r.type] then
-      if not r.basename then
-         io.stderr:write(string.format("[%s] [error] invalid resource: %s.basename\n", id, r.type))
-         return false
-      end
+   if not r.basename then
+      io.stderr:write(string.format("[%s] [error] invalid resource: %s.basename\n", id, r.type))
+      return false
+   end
+   local basefile_group = { icon = 1, copy = 1, copylink = 1, entry = 1 }
+   if basefile_group[r.type] then
       local basename_fp = seed_path .. "/" .. r.basename
       if not file_exists(basename_fp) then
          io.stderr:write(string.format("[error] file not found: %s\n", basename_fp))
          return false
       end
    end
+   local exec_group = { link = 1, entry = 1 }
    if how == "link" and exec_group[r.type] then
       if not r.exec then
          io.stderr:write(string.format("[%s] [error] invalid resource: %s.exec\n", id, r.type))

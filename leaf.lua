@@ -60,7 +60,7 @@ function m.fetch_github_release (github_repo, dlname_tpl, api_url)
       end
    end
 
-   local file_ext
+   local file_ext = ""
    file_ext = dlname_tpl:match("%.zip") or file_ext
    file_ext = dlname_tpl:match("%.tar%.%l+") or file_ext
    file_ext = dlname_tpl:match("%.AppImage") or file_ext
@@ -69,7 +69,9 @@ function m.fetch_github_release (github_repo, dlname_tpl, api_url)
    local download_name = dlname_tpl:gsub(vmark, remote_version)
 
    if not dlname_tpl:match(vmark) then
-      download_name = repo_name .. "-" .. remote_version .. file_ext
+      download_name = string.format(
+         "%s-%s-%s%s", repo_name, cpu_arch, remote_version, file_ext
+      )
    end
 
    return remote_version, download_name, download_url
