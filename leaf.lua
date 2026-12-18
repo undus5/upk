@@ -160,7 +160,9 @@ function m.copy_binary (save_path, pre_path, archive_type, unpack_dir)
    local id = pre_path:match("/[^/]+$"):sub(2)
    local file_ext = save_path:match("%.AppImage$") or ""
    local pre_bin_path = string.format("%s/%s%s", pre_path, id, file_ext)
-   local ok = os.execute(string.format("cp -f %s %s", save_path, pre_bin_path))
+   local ok = os.execute(string.format(
+      "cp -f %s %s && chmod u+x %s", save_path, pre_bin_path, pre_bin_path
+   ))
    if not ok then
       io.stderr:write(string.format("[%s] [error] copy binary failed\n", id))
       return false
@@ -188,6 +190,30 @@ function m.unpack_release (id, extract_func, archive_type)
       return true
    end
    return extract_func(save_path, pre_path, archive_type, unpack_dir)
+end
+
+function m.compare_dot_version (version_a, version_b)
+   local xyz_a = {}
+   for v in version_a:gmatch("[^%.]+") do
+      table.insert(xyz_a, tonumber(v))
+   end
+   local xyz_b = {}
+   for v in version_b:gmatch("[^%.]+") do
+      table.insert(xyz_b, tonumber(v))
+   end
+   local a_gt_b = false
+   for i, v in ipairs(xyz_a) do
+      if not xyz_b[i] then
+         xyz_b[i] = 0
+      end
+      if xyz_a[i] > xyz_b[i] then
+         a_gt_b = true
+         break
+      elseif xyz_a[i] < xyz_b[i] then
+         break
+      end
+   end
+   return a_gt_b
 end
 
 return m
