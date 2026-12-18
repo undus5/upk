@@ -3,7 +3,7 @@ m = {}
 m.type = "app"
 
 m.resources = {
-   { type = "icon", basename = "koreader.png" },
+   { type = "icon", basename = "koreader.svg" },
    { type = "entry", basename = "koreader.desktop", exec = "koreader.AppImage" },
 }
 

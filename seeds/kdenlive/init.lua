@@ -15,7 +15,6 @@ function m.fetch (id)
       ))
       return false
    end
-
    local base_url = "https://download.kde.org/stable/kdenlive"
    local pattern_v, pattern_h
    pattern_v = "[0-9]+\\.[0-9]+\\.*[0-9]*"
@@ -46,14 +45,14 @@ function m.fetch (id)
    cmdl = "curl -s %s | grep -Eo '%s' | grep -Eo '%s' | uniq | tail -n 1"
    cmdl = string.format(cmdl, v_url, pattern_h, pattern_v)
 
-   local download_name
+   local version_in
    versions = {}
    f = io.popen(cmdl)
-   download_name = f:read("l")
+   version_in = f:read("l")
    f:close()
+   version_in = version_in:match("[0-9.]+")
 
-   local version_in
-   version_in = download_name:match("[0-9.]+")
+   local download_name
    download_name = string.format(
       "kdenlive-%s-%s.AppImage", version_in, dl_arch[cpu_arch]
    )
