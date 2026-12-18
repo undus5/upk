@@ -40,7 +40,9 @@ function m.unpack (id)
 end
 
 function m.info (id)
-   io.write("[pdfsam] repo: https://github.com/torakiki/pdfsam\n")
+   io.write(string.format(
+      "[%s] repo: https://github.com/torakiki/pdfsam\n", id
+   ))
 end
 
 return m

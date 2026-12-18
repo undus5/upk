@@ -39,7 +39,9 @@ function m.unpack (id)
 end
 
 function m.info (id)
-   io.write("[caddy] repo: https://github.com/caddyserver/caddy\n")
+   io.write(string.format(
+      "[%s] repo: https://github.com/caddyserver/caddy\n", id
+   ))
 end
 
 return m

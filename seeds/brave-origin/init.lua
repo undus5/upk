@@ -66,7 +66,9 @@ function m.unpack (id)
 end
 
 function m.info (id)
-   io.write("[brave-origin] website: https://versions.brave.com\n")
+   io.write(string.format(
+      "[%s] website: https://versions.brave.com\n", id
+   ))
 end
 
 return m

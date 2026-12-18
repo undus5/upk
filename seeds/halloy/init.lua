@@ -40,7 +40,9 @@ function m.unpack (id)
 end
 
 function m.info (id)
-   io.write("[halloy] repo: https://github.com/squidowl/halloy\n")
+   io.write(string.format(
+      "[%s] repo: https://github.com/squidowl/halloy\n", id
+   ))
 end
 
 return m

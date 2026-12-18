@@ -60,7 +60,9 @@ function m.unpack (id)
 end
 
 function m.info (id)
-   io.write("[golang] repo: https://go.dev\n")
+   io.write(string.format(
+      "[%s] repo: https://go.dev\n", id
+   ))
 end
 
 return m

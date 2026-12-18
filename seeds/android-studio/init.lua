@@ -22,7 +22,9 @@ function m.unpack (id)
 end
 
 function m.info (id)
-   io.write("[studio] official website: https://developer.android.com/studio\n")
+   io.write(string.format(
+      "[studio] official website: https://developer.android.com/studio\n"
+   ))
 end
 
 return m

@@ -21,7 +21,9 @@ function m.unpack (id)
 end
 
 function m.info (id)
-   io.write("[aria2] repo: https://github.com/aria2/aria2\n")
+   io.write(string.format(
+      "[%s] repo: https://github.com/aria2/aria2\n", id
+   ))
 end
 
 return m
