@@ -5,7 +5,7 @@ if [[ -e ~/upk.d/env.sh ]]; then
 fi
 
 proc_name="caddy"
-runtime_dir=${CADDY_RUNTIME_DIR:-~/upk.d/runs/${proc_name}}
+runtime_dir=${CADDY_RUNTIME_DIR:-~/upk.d/run/${proc_name}}
 conf_file=${runtime_dir}/caddyfile
 
 self_dir=$(dirname $(realpath ${BASH_SOURCE[0]}))
