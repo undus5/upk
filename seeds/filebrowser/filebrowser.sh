@@ -4,7 +4,7 @@ proc_name="filebrowser"
 default_port=8586
 port=${FILEBROWSER_PORT:-$default_port}
 public_dir=${FILEBROWSER_PUBLIC_DIR:-~/Public}
-runtime_dir=${FILEBROWSER_RUNTIME_DIR:-~/upk.d/runs/${proc_name}}
+runtime_dir=${FILEBROWSER_RUNTIME_DIR:-~/upk.d/run/${proc_name}}
 db_file=${runtime_dir}/${proc_name}.db
 
 self_dir=$(dirname $(realpath ${BASH_SOURCE[0]}))
