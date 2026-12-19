@@ -16,19 +16,24 @@ function m.github_curl_cmdl (url)
    return cmdl .. " --url " .. url
 end
 
-function m.fetch_github_release (github_repo, dlname_tpl, api_url)
-   local url
-   url = "https://api.github.com/repos/%s/releases"
-   url = string.format(url, github_repo)
-   url = api_url or url
+m.vmark = "%g+"
+
+function m.fetch_github_release (github_repo, dlname_tpl, args)
+   if not args then
+      args = { api_url = nil, tag_pattern = nil }
+   end
+   local api_url
+   api_url = "https://api.github.com/repos/%s/releases"
+   api_url = string.format(api_url, github_repo)
+   api_url = args.api_url or api_url
 
    local f, api_ret, obj
-   f = io.popen(m.github_curl_cmdl(url))
+   f = io.popen(m.github_curl_cmdl(api_url))
    api_ret = f:read("a")
    f:close()
    obj = json_decode(api_ret)
    if not obj then
-      io.stderr:write(string.format("[error] invalid api return: %s\n", url))
+      io.stderr:write(string.format("[error] invalid api return: %s\n", api_url))
       return nil
    end
 
@@ -47,17 +52,15 @@ function m.fetch_github_release (github_repo, dlname_tpl, api_url)
    end
 
    local dlname_pattern
-   dlname_pattern = dlname_tpl:gsub(vmark, "%%g+")
-   dlname_pattern = dlname_pattern:gsub("([%-%.])", "%%%1")
+   dlname_pattern = dlname_tpl:gsub("([%-%.])", "%%%1")
 
-   local remote_version, download_url
+   local tag_pattern = args.tag_pattern or "^[v]?[%d%.]+[%-]?[%d]?$"
+   local remote_version, download_url, download_name
    for _, r in ipairs(releases) do
-      remote_version = r.tag_name:match("[%d%.]+%-%d")
-      if not remote_version then
-         remote_version = r.tag_name:match("[%d%.]+")
-      end
+      remote_version = r.tag_name:match(tag_pattern)
       for _, a in ipairs(r.assets) do
          if a.name:match(dlname_pattern) then
+            download_name = a.name
             download_url = a.browser_download_url
             break
          end
@@ -66,18 +69,17 @@ function m.fetch_github_release (github_repo, dlname_tpl, api_url)
          break
       end
    end
+   local v_pattern = "[%d%.]+[%-]?[%d]?$"
+   remote_version = remote_version:match(v_pattern)
 
-   local file_ext = ""
-   file_ext = dlname_tpl:match("%.zip") or file_ext
-   file_ext = dlname_tpl:match("%.tar%.%l+") or file_ext
-   file_ext = dlname_tpl:match("%.AppImage") or file_ext
-
-   local repo_name = github_repo:gsub("%g+/", "")
-   local download_name = dlname_tpl:gsub(vmark, remote_version)
-
-   if not dlname_tpl:match(vmark) then
+   if not download_name:match(remote_version) then
+      local repo_name = github_repo:gsub("%g+/", "")
+      local file_ext = ""
+      file_ext = dlname_tpl:match("%.zip") or file_ext
+      file_ext = dlname_tpl:match("%.tar%.%l+") or file_ext
+      file_ext = dlname_tpl:match("%.AppImage") or file_ext
       download_name = string.format(
-         "%s-%s-%s%s", repo_name, cpu_arch, remote_version, file_ext
+         "%s-%s-%s%s", repo_name, remote_version, cpu_arch, file_ext
       )
    end
 

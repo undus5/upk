@@ -18,7 +18,7 @@ function m.fetch (id)
    end
    local dlname_tpl = string.format(
       "drawio-%s-%s.AppImage",
-      dl_arch[cpu_arch], vmark
+      dl_arch[cpu_arch], leaf.vmark
    )
    local v, n, u = leaf.fetch_github_release(github_repo, dlname_tpl)
    if not u then

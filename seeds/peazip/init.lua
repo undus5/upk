@@ -11,19 +11,20 @@ m.resources = {
 
 function m.fetch (id)
    local github_repo = "peazip/PeaZip"
-   local dl_arch = {
-      x86_64 = "peazip_portable-%s.LINUX.Qt6.x86_64.tar.gz",
-      aarch64 = "peazip_portable-%s.LINUX.GTK2.aarch64.tar.gz"
-   }
+   local dl_arch = { x86_64 = "x86_64", aarch64 = "aarch64" }
    if not dl_arch[cpu_arch] then
       io.stderr:write(string.format(
          "[%s] cpu arch not supported: %s\n", id, cpu_arch
       ))
       return false
    end
+   local tpls = {
+      x86_64 = "peazip_portable-%s.LINUX.Qt6.x86_64.tar.gz",
+      aarch64 = "peazip_portable-%s.LINUX.GTK2.aarch64.tar.gz"
+   }
    local dlname_tpl = string.format(
-      dl_arch[cpu_arch],
-      vmark
+      tpls[cpu_arch],
+      leaf.vmark
    )
    local v, n, u = leaf.fetch_github_release(github_repo, dlname_tpl)
    if not u then

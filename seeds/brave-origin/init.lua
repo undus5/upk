@@ -38,14 +38,16 @@ function m.fetch (id, channel)
    end
    local dlname_tpl = string.format(
       "%s-%s-linux-%s.zip",
-      dlname_base, vmark, dl_arch[cpu_arch]
+      dlname_base, leaf.vmark, dl_arch[cpu_arch]
    )
 
    local github_repo = "brave/brave-browser"
    local dl_base_url = "https://api.github.com/repos/brave/brave-browser/releases"
    local dl_api_url = string.format("%s/tags/v%s", dl_base_url, remote_version)
 
-   local v, n, u = leaf.fetch_github_release(github_repo, dlname_tpl, dl_api_url)
+   local v, n, u = leaf.fetch_github_release(
+      github_repo, dlname_tpl, { api_url = dl_api_url }
+   )
    if not u then
       return false
    end

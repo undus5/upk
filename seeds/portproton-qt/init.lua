@@ -18,7 +18,7 @@ function m.fetch (id)
    end
    local dlname_tpl = string.format(
       "PortProtonQt-%s-anylinux-%s.AppImage",
-      vmark, dl_arch[cpu_arch]
+      leaf.vmark, dl_arch[cpu_arch]
    )
    local v, n, u = leaf.fetch_github_release(github_repo, dlname_tpl)
    if not u then

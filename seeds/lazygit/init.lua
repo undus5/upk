@@ -17,7 +17,7 @@ function m.fetch (id)
    end
    local dlname_tpl = string.format(
       "lazygit_%s_linux_%s.tar.gz",
-      vmark, dl_arch[cpu_arch]
+      leaf.vmark, dl_arch[cpu_arch]
    )
    local v, n, u = leaf.fetch_github_release(github_repo, dlname_tpl)
    if not u then

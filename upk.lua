@@ -118,8 +118,6 @@ function mkdirs ()
    mkdir_if_not_exist(run_dir)
 end
 
-vmark = ":XYZ:"
-
 f = io.popen("uname -m")
 cpu_arch = f:read("l")
 f:close()
@@ -328,7 +326,7 @@ function up_to_date (id)
    return false
 end
 
-function fetch (id)
+function fetch (id, force)
    local seed = load_seed(id)
    if not seed.fetch then
       io.stderr:write(string.format("[%s] [error] prop not found: fetch\n", id))
@@ -336,11 +334,11 @@ function fetch (id)
    end
    local db = load_db(id)
    io.write(string.format("[%s] fetch release ...\n", id))
-   if string.len(db.last_fetch) > 0 then
+   if force ~= "-f" and string.len(db.last_fetch) > 0 then
       local now_time = os.time()
       local last_fetch_time = str2time(db.last_fetch)
-      if last_fetch_time and now_time - last_fetch_time < 7200 then
-         io.write(string.format("[%s] last fetch in two hours, skipped\n", id))
+      if last_fetch_time and now_time - last_fetch_time < 3600 then
+         io.write(string.format("[%s] last fetch in an hour, skipped\n", id))
          return true
       end
    end
@@ -664,6 +662,8 @@ elseif act == "update" or act == "link" or act == "remove" then
    for _, id in ipairs(ids) do
       _ENV[act](id)
    end
+elseif act == "fetch" then
+   _ENV[act](arg[2], arg[3])
 else
    _ENV[act](arg[2])
 end
