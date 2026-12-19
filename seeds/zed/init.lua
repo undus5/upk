@@ -12,6 +12,7 @@ function m.fetch (id)
    if string.len(db.remote_version) > 0 then
       return true
    end
+
    local github_repo = "zed-industries/zed"
    local dl_arch = { x86_64 = "x86_64", aarch64 = "aarch64" }
    if not dl_arch[cpu_arch] then

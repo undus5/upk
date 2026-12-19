@@ -8,8 +8,6 @@ m.resources = {
 }
 
 function m.fetch (id)
-   assert_cmd("curl")
-
    local v_arch = { x86_64 = "64bit", aarch64 = "arm64" }
    if not v_arch[cpu_arch] then
       io.stderr:write(string.format(

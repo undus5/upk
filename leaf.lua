@@ -22,10 +22,6 @@ function m.fetch_github_release (github_repo, dlname_tpl, api_url)
    url = string.format(url, github_repo)
    url = api_url or url
 
-   local dlname_pattern
-   dlname_pattern = dlname_tpl:gsub(vmark, "%%g+")
-   dlname_pattern = dlname_pattern:gsub("([%-%.])", "%%%1")
-
    local f, api_ret, obj
    f = io.popen(m.github_curl_cmdl(url))
    api_ret = f:read("a")
@@ -45,6 +41,14 @@ function m.fetch_github_release (github_repo, dlname_tpl, api_url)
    if not releases then
       return nil
    end
+
+   if not dlname_tpl then
+      return releases[1].tag_name
+   end
+
+   local dlname_pattern
+   dlname_pattern = dlname_tpl:gsub(vmark, "%%g+")
+   dlname_pattern = dlname_pattern:gsub("([%-%.])", "%%%1")
 
    local remote_version, download_url
    for _, r in ipairs(releases) do

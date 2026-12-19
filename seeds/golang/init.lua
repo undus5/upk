@@ -7,7 +7,6 @@ m.resources = {
 }
 
 function m.fetch (id)
-   assert_cmd("curl")
    local api_url = "https://go.dev/dl/?mode=json"
    local f, api_ret
    f = io.popen("curl -s " .. api_url)

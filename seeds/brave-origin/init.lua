@@ -8,7 +8,6 @@ m.resources = {
 }
 
 function m.fetch (id, channel)
-   assert_cmd("curl")
    local chans = { beta = 1, nightly = 1 }
    if channel and not chans[channel] then
       io.stderr:write(string.format("[%s] invalid channel: %s", id, channel))

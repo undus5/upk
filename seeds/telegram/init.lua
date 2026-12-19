@@ -7,7 +7,10 @@ m.resources = {
 
 function m.fetch (id)
    local db = load_db(id)
-   db.remote_version = "0.0.0"
+   if string.len(db.remote_version) > 0 then
+      return true
+   end
+   db.remote_version = "0"
    db.download_name = "tsetup.tar.xz"
    db.download_url = "https://telegram.org/dl/desktop/linux"
    return save_db(id, db)
