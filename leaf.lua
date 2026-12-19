@@ -48,7 +48,7 @@ function m.fetch_github_release (github_repo, dlname_tpl, api_url)
 
    local remote_version, download_url
    for _, r in ipairs(releases) do
-      remote_version = r.tag_name:match("[%d%.]+")
+      remote_version = r.tag_name:match("[%d%.%-]+")
       for _, a in ipairs(r.assets) do
          if a.name:match(dlname_pattern) then
             download_url = a.browser_download_url
