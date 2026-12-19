@@ -3,7 +3,7 @@ m = {}
 m.type = "app"
 
 m.resources = {
-   { type = "icon", basename = "thorium.svg" },
+   { type = "icon", basename = "thorium.png" },
    { type = "entry", basename = "thorium.desktop", exec = "thorium.AppImage" },
 }
 

@@ -77,6 +77,15 @@ function m.fetch_github_release (github_repo, dlname_tpl, api_url)
    return remote_version, download_name, download_url
 end
 
+function m.download_file (download_url, save_path)
+   local cmdl = string.format("curl -#L -o %s --url %s", save_path, download_url)
+   if not os.execute(cmdl) then
+      io.stderr:write(string.format("[error] download failed: %s\n", download_url))
+      return false
+   end
+   return true
+end
+
 function m.pull_release (id)
    local save_dir = dl_dir .. "/" .. id
    mkdir_if_not_exist(save_dir)
@@ -90,8 +99,11 @@ function m.pull_release (id)
    if file_exists(save_path) then
       io.write(string.format("[%s] found in cache: %s\n", id, db.download_name))
    else
-      download_file(db.download_url, save_path)
-      io.write(string.format("[%s] saved %s\n", id, db.download_name))
+      if not m.download_file(db.download_url, save_path) then
+         return false
+      else
+         io.write(string.format("[%s] saved %s\n", id, db.download_name))
+      end
    end
    return true
 end
@@ -151,14 +163,15 @@ function m.extract_archive (save_path, pre_path, archive_type, unpack_dir)
       io.stderr:write(string.format("[error] unpack failed: mv %s\n", unpack_path))
       return false
    end
-   io.write("[info] unpacked to app.pre\n")
+   local id = pre_path:match("/[^/]+$"):sub(2)
+   io.write(string.format("[%s] unpacked to app.pre\n", id))
    return ok
 end
 
 function m.copy_binary (save_path, pre_path, archive_type, unpack_dir)
    mkdir_if_not_exist(pre_path)
-   local id = pre_path:match("/[^/]+$"):sub(2)
    local file_ext = save_path:match("%.AppImage$") or ""
+   local id = pre_path:match("/[^/]+$"):sub(2)
    local pre_bin_path = string.format("%s/%s%s", pre_path, id, file_ext)
    local ok = os.execute(string.format(
       "cp -f %s %s && chmod u+x %s", save_path, pre_bin_path, pre_bin_path

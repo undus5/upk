@@ -3,7 +3,7 @@ m = {}
 m.type = "app"
 
 m.resources = {
-   { type = "icon", basename = "halloy.svg" },
+   { type = "icon", basename = "halloy.png" },
    { type = "entry", basename = "halloy.desktop", exec = "bin/halloy" },
 }
 

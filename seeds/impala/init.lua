@@ -3,7 +3,7 @@ m = {}
 m.type = "app"
 
 m.resources = {
-   { type = "link", basename = "impala", exec = "impala" },
+   { type = "link", exec = "impala" },
    { type = "link", basename = "wifi", exec = "impala" },
 }
 

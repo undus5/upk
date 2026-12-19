@@ -28,7 +28,7 @@ function m.fetch (id)
    if not u then
       return false
    end
-   db.remote_version = "0.0.0"
+   db.remote_version = "0"
    db.download_name = n
    db.download_url = u
    return save_db(id, db)

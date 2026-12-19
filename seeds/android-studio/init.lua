@@ -9,8 +9,8 @@ m.resources = {
 
 function m.fetch (id)
    local db = load_db(id)
-   db.local_version = "0.0.0"
-   db.remote_version = "0.0.0"
+   db.local_version = "0"
+   db.remote_version = "0"
    return save_db(id, db)
 end
 

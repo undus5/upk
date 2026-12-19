@@ -270,12 +270,10 @@ function list_installed ()
          maxlen = strlen
       end
    end
-   local column_fmt = "%-" .. maxlen .. "s"
+   maxlen = maxlen + 3
    for _, id in ipairs(l) do
-      io.write(string.format(column_fmt, id))
-   end
-   if #l > 0 then
-      io.write("\n")
+      local db = load_db(id)
+      io.write(string.format("%-" .. maxlen .. "sv%s\n", id, db.local_version))
    end
 end
 
@@ -300,15 +298,6 @@ function info (id)
       io.write(string.format("[%s] local_version: %s\n", id, db.local_version))
    end
    return seed.info(id)
-end
-
-function download_file (download_url, save_path)
-   local cmdl = string.format("curl -#L -o %s --url %s", save_path, download_url)
-   if not os.execute(cmdl) then
-      io.stderr:write(string.format("[error] downloading failed: %s\n", download_url))
-      return false
-   end
-   return true
 end
 
 function end_dir (id)
@@ -378,7 +367,7 @@ function fetch (id)
    end
    db.last_fetch = os.date("%Y-%m-%dT%H:%M:%S")
    ok = save_db(id, db)
-   io.write(string.format("[%s] saved db\n", id))
+   io.write(string.format("[%s] saved database\n", id))
    return true
 end
 
@@ -609,28 +598,35 @@ function link_resources (id, how)
       io.stderr:write(string.format("[%s] [error] prop not found: resources\n", id))
       return false
    end
+   local ok
    for _, r in ipairs(seed.resources) do
       if r.type == "icon" then
-         put_resource(id, r, how, icon_dir)
+         ok = put_resource(id, r, how, icon_dir)
       elseif r.type == "copy" then
-         put_resource(id, r, how, end_path)
+         ok = put_resource(id, r, how, end_path)
       elseif r.type == "link" then
-         ln_resource(id, r, how)
+         ok = ln_resource(id, r, how)
       elseif r.type == "copylink" then
-         if put_resource(id, r, how, end_path) and ln_resource(id, r, how) then end
+         ok = put_resource(id, r, how, end_path)
+         if ok then
+            ok = ln_resource(id, r, how)
+         end
       elseif r.type == "entry" then
-         ln_entry(id, r, how)
+         ok = ln_entry(id, r, how)
+      end
+      if not ok then
+         break
       end
    end
-   return true
+   return ok
 end
 
 function link (id)
-   link_resources(id, "link")
+   return link_resources(id, "link")
 end
 
 function unlink (id)
-   link_resources(id, "unlink")
+   return link_resources(id, "unlink")
 end
 
 function install (id)
