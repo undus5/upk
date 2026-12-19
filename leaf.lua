@@ -52,7 +52,10 @@ function m.fetch_github_release (github_repo, dlname_tpl, api_url)
 
    local remote_version, download_url
    for _, r in ipairs(releases) do
-      remote_version = r.tag_name:match("[%d%.%-]+")
+      remote_version = r.tag_name:match("[%d%.]+%-%d")
+      if not remote_version then
+         remote_version = r.tag_name:match("[%d%.]+")
+      end
       for _, a in ipairs(r.assets) do
          if a.name:match(dlname_pattern) then
             download_url = a.browser_download_url
@@ -94,10 +97,6 @@ function m.pull_release (id)
    local save_dir = dl_dir .. "/" .. id
    mkdir_if_not_exist(save_dir)
    local db = load_db(id)
-   if not db.download_name or not db.download_url then
-      io.stderr:write(string.format("[%s] [error] invalid db info\n", id))
-      return false
-   end
    local save_path = save_dir .. "/" .. db.download_name
    io.write(string.format("[%s] download %s ...\n", id, db.download_name))
    if file_exists(save_path) then
@@ -193,10 +192,6 @@ function m.unpack_release (id, extract_func, archive_type)
    local unpack_dir = save_dir .. "/unpack"
    local pre_path = app_pre_dir .. "/" .. id
    local db = load_db(id)
-   if not db.download_name then
-      io.stderr:write(string.format("[%s] [error] invalid db info\n", id))
-      return false
-   end
    local save_path = save_dir .. "/" .. db.download_name
    if not file_exists(save_path) then
       io.stderr:write(string.format("[%s] [error] file not found: %s\n", id, db.download_name))

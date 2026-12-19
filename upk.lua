@@ -133,13 +133,13 @@ assert_cmd("curl")
 function sandboxed_loadfile (mod_path)
    if not file_exists(mod_path) then
       io.stderr:write(string.format("[error] file not found: %s\n", mod_path))
-      return false
+      os.exit(1)
    end
    local sandbox_env = setmetatable({}, { __index = _G })
    local func, err = loadfile(mod_path, "t", sandbox_env)
    if not func then
       io.stderr:write(string.format("[error] %s\n", err))
-      return false
+      os.exit(1)
    else
       return func()
    end
@@ -162,14 +162,15 @@ leaf = sandboxed_loadfile(proj_dir .. "/leaf.lua")
 seeds = {}
 
 function load_seed (id)
+   if not id then
+      io.stderr:write("[error] missing arg: seed_id\n")
+      os.exit(1)
+   end
    if seeds[id] then
       return seeds[id]
    end
    local mod_path = string.format("%s/%s/init.lua", seed_dir, id)
    seeds[id] = sandboxed_loadfile(mod_path)
-   if not seeds[id] then
-      return false
-   end
    return seeds[id]
 end
 
@@ -184,35 +185,32 @@ db_tpl = {
    extension = "",
 }
 
-function test_db (db)
-   if #db_tpl ~= #db then
-      return false
-   end
+function assert_db_format (id, db)
+   local err = false
+   err = #db_tpl ~= #db
    for k in pairs(db_tpl) do
-      if not db[k] then
-         return false
-      end
+      err = not db[k]
    end
-   return true
+   if err then
+      io.stderr:write(string.format("[%s] invalid db format\n", id))
+      os.exit(1)
+   end
 end
 
 function load_db (id)
-   if not load_seed(id) then
-      return false
-   end
+   load_seed(id)
    if dbs[id] then
       return dbs[id]
+   end
+   dbs[id] = {}
+   for k, v in pairs(db_tpl) do
+      dbs[id][k] = v
    end
    local mod_path = string.format("%s/%s.lua", db_dir, id)
    if file_exists(mod_path) then
       dbs[id] = sandboxed_loadfile(mod_path)
    end
-   if not dbs[id] then
-      dbs[id] = {}
-      for k, v in pairs(db_tpl) do
-         dbs[id][k] = v
-      end
-   end
+   assert_db_format(id, dbs[id])
    return dbs[id]
 end
 
@@ -221,10 +219,7 @@ function save_db (id, db)
       return false
    end
    local db = db or load_db(id)
-   if not test_db(db) then
-      io.stderr:write(string.format("[%s] [error] invalid db\n", id))
-      return false
-   end
+   assert_db_format(id, db)
    local db_path = string.format("%s/%s.lua", db_dir, id)
    local f = io.open(db_path, "w")
    if not f then
@@ -254,7 +249,7 @@ function installed_ids ()
    local l = {}
    for id in f:lines() do
       local db = load_db(id)
-      if db and string.len(db.local_version) > 0 then
+      if string.len(db.local_version) > 0 then
          table.insert(l, id)
       end
    end
@@ -288,14 +283,11 @@ end
 
 function info (id)
    local seed = load_seed(id)
-   if not seed or not seed.info then
+   if not seed.info then
       io.stderr:write(string.format("[%s] [error] prop not found: info\n", id))
       return false
    end
    local db = load_db(id)
-   if not db then
-      return false
-   end
    if string.len(db.local_version) > 0 then
       io.write(string.format("[%s] local_version: %s\n", id, db.local_version))
    end
@@ -304,7 +296,7 @@ end
 
 function end_dir (id)
    local seed = load_seed(id)
-   if not seed or not seed.type then
+   if not seed.type then
       io.stderr:write(string.format("[%s] [error] prop not found: type\n", id))
       return false
    end
@@ -318,9 +310,6 @@ end
 
 function seed_func (id, func_name, log_info)
    local seed = load_seed(id)
-   if not seed then
-      return false
-   end
    local func = seed[func_name]
    if not func then
       io.stderr:write(string.format("[%s] [error] prop not found: %s\n", id, func_name))
@@ -332,9 +321,6 @@ end
 
 function up_to_date (id)
    local db = load_db(id)
-   if not db then
-      return false
-   end
    if db.local_version == db.remote_version then
       io.write(string.format("[%s] up-to-date, skipped\n", id))
       return true
@@ -344,14 +330,11 @@ end
 
 function fetch (id)
    local seed = load_seed(id)
-   if not seed or not seed.fetch then
+   if not seed.fetch then
       io.stderr:write(string.format("[%s] [error] prop not found: fetch\n", id))
       return false
    end
    local db = load_db(id)
-   if not db then
-      return false
-   end
    io.write(string.format("[%s] fetch release ...\n", id))
    if string.len(db.last_fetch) > 0 then
       local now_time = os.time()
@@ -392,9 +375,6 @@ function replace (id)
       return false
    end
    local seed = load_seed(id)
-   if not seed then
-      return false
-   end
    local end_path = end_dir(id) .. "/" .. id
 
    local pre_path = app_pre_dir .. "/" .. id
@@ -432,9 +412,6 @@ function replace (id)
    end
 
    local db = load_db(id)
-   if not db then
-      return false
-   end
    db.local_version = db.remote_version
    save_db(id, db)
 
@@ -444,9 +421,6 @@ end
 
 function offload (id)
    local seed = load_seed(id)
-   if not seed then
-      return false
-   end
    local end_path = end_dir(id) .. "/" .. id
    local ok = os.execute("/bin/rm -rf " .. end_path)
    if not ok then
@@ -454,9 +428,6 @@ function offload (id)
       return false
    end
    local db = load_db(id)
-   if not db then
-      return false
-   end
    db.local_version = ""
    save_db(id, db)
 
@@ -588,9 +559,6 @@ end
 
 function link_resources (id, how)
    local seed = load_seed(id)
-   if not seed then
-      return false
-   end
    local end_path = end_dir(id) .. "/" .. id
    if how == "link" then
       mkdir_if_not_exist(end_path)
@@ -643,10 +611,6 @@ function remove (id)
    if unlink(id) and offload(id) then end
 end
 
-function germinate_seed (id, act)
-   _ENV[act](id)
-end
-
 --------------------------------------------------------------------------------
 -- args
 --------------------------------------------------------------------------------
@@ -684,11 +648,7 @@ if act == "-h" or act == "--help" then
    os.exit(0)
 elseif act == "ls" or act == "list" then
    list_installed()
-elseif act == "clean" then
-   -- clean_dl(arg[2])
-elseif act == "info" then
-   info(arg[2])
-else
+elseif act == "update" or act == "link" or act == "remove" then
    ids = { table.unpack(arg, 2) }
    if #ids == 0 then
       ids = installed_ids()
@@ -702,6 +662,8 @@ else
       os.exit(1)
    end
    for _, id in ipairs(ids) do
-      germinate_seed(id, act)
+      _ENV[act](id)
    end
+else
+   _ENV[act](arg[2])
 end
