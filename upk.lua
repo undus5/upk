@@ -406,14 +406,16 @@ function replace (id)
    end
 
    if seed.type == "font" then
-      os.execute("fc-cache -f")
+      if os.execute("fc-cache -f") then
+         io.write(string.format("[%s] cleaned font cache\n", id))
+      end
    end
 
    local db = load_db(id)
    db.local_version = db.remote_version
    save_db(id, db)
 
-   io.write(string.format("[%s] replace new release done\n", id))
+   io.write(string.format("[%s] replaced new release\n", id))
    return true
 end
 
@@ -428,8 +430,14 @@ function offload (id)
    local db = load_db(id)
    db.local_version = ""
    save_db(id, db)
-
    io.write(string.format("[%s] removed '%s'\n", id, tilde_path(end_path)))
+
+   if seed.type == "font" then
+      if os.execute("fc-cache -f") then
+         io.write(string.format("[%s] cleaned font cache\n", id))
+      end
+   end
+
    return true
 end
 
@@ -586,7 +594,7 @@ function link_resources (id, how)
          break
       end
    end
-   return ok
+   return true
 end
 
 function link (id)
