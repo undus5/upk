@@ -20,15 +20,19 @@ m.vmark = "%g+"
 
 function m.fetch_github_release (github_repo, dlname_tpl, args)
    if not args then
-      args = { api_url = nil, tag_pattern = nil }
+      args = { api_url = nil, tag_pattern = nil, std_curl = nil }
    end
    local api_url
    api_url = "https://api.github.com/repos/%s/releases"
    api_url = string.format(api_url, github_repo)
    api_url = args.api_url or api_url
 
-   local f, api_ret, obj
-   f = io.popen(m.github_curl_cmdl(api_url))
+   local cmdl, f, api_ret, obj
+   cmdl = m.github_curl_cmdl(api_url)
+   if args.std_curl then
+      cmdl = "curl -s " .. api_url
+   end
+   f = io.popen(cmdl)
    api_ret = f:read("a")
    f:close()
    obj = json_decode(api_ret)
@@ -69,10 +73,9 @@ function m.fetch_github_release (github_repo, dlname_tpl, args)
          break
       end
    end
-   local v_pattern = "[%d%.]+[%-]?[%d]?$"
-   remote_version = remote_version:match(v_pattern)
+   v_digits = remote_version:match("[%d%.]+[%-]?[%d]?$")
 
-   if not download_name:match(remote_version) then
+   if not download_name:match(v_digits) then
       local repo_name = github_repo:gsub("%g+/", "")
       local file_ext = ""
       file_ext = dlname_tpl:match("%.zip") or file_ext

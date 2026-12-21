@@ -268,7 +268,7 @@ function list_installed ()
    maxlen = maxlen + 3
    for _, id in ipairs(l) do
       local db = load_db(id)
-      io.write(string.format("%-" .. maxlen .. "sv%s\n", id, db.local_version))
+      io.write(string.format("%-" .. maxlen .. "s%s\n", id, db.local_version))
    end
 end
 
@@ -333,7 +333,7 @@ function fetch (id, force)
       return false
    end
    local db = load_db(id)
-   io.write(string.format("[%s] fetch release ...\n", id))
+   io.write(string.format("[%s] fetch release info ...\n", id))
    if force ~= "-f" and string.len(db.last_fetch) > 0 then
       local now_time = os.time()
       local last_fetch_time = str2time(db.last_fetch)
