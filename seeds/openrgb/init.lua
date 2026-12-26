@@ -5,6 +5,7 @@ m.type = "app"
 m.resources = {
    { type = "icon", basename = "openrgb.png" },
    { type = "entry", basename = "openrgb.desktop", exec = "openrgb.AppImage" },
+   { type = "copylink", basename = "openrgb-init.sh" },
 }
 
 function m.fetch (id)
