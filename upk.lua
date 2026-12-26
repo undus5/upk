@@ -82,10 +82,11 @@ f:close()
 
 proj_dir = self_path:match("(.*/)"):sub(1, -2)
 
+default_seed_dir = proj_dir .. "/seeds"
 if upk_seed_dir and dir_exists(upk_seed_dir) then
    seed_dir = upk_seed_dir
 else
-   seed_dir = proj_dir .. "/seeds"
+   seed_dir = default_seed_dir
 end
 
 if upk_data_dir then
@@ -333,7 +334,6 @@ function fetch (id, force)
       return false
    end
    local db = load_db(id)
-   io.write(string.format("[%s] fetch release info ...\n", id))
    if force ~= "-f" and string.len(db.last_fetch) > 0 then
       local now_time = os.time()
       local last_fetch_time = str2time(db.last_fetch)
@@ -348,9 +348,10 @@ function fetch (id, force)
       io.stderr:write(string.format("[%s] [error] fetch func failed\n", id))
       return false
    end
+   io.write(string.format("[%s] fetched release info\n", id))
    db.last_fetch = os.date("%Y-%m-%dT%H:%M:%S")
    ok = save_db(id, db)
-   io.write(string.format("[%s] saved database\n", id))
+   io.write(string.format("[%s] updated database\n", id))
    return true
 end
 
@@ -629,7 +630,11 @@ acts:
  link|unlink           [pkg_ids]   enable desktop or cli entries
  clean                 <dl|old>    clean downloads or backups
  -h|--help
+env:
+ UPK_DATA_DIR=~/upk.d
+ UPK_SEED_DIR=%s
 ]=]
+help_info = string.format(help_info, tilde_path(default_seed_dir))
 
 act = arg[1]
 
