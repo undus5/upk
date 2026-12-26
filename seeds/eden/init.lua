@@ -7,9 +7,54 @@ m.resources = {
    { type = "entry", basename = "eden.desktop", exec = "eden.AppImage" },
 }
 
+function m.fetch_release (dlname_tpl)
+   local api_url = "https://git.eden-emu.dev/api/v1/repos/eden-emu/eden/releases"
+
+   local cmdl, f, api_ret, obj
+   cmdl = "curl -s " .. api_url
+   f = io.popen(cmdl)
+   api_ret = f:read("a")
+   f:close()
+   obj = json_decode(api_ret)
+   if not obj then
+      io.stderr:write(string.format("[error] invalid api return: %s\n", api_url))
+      return false
+   end
+
+   local releases = obj
+   if not releases then
+      return false
+   end
+
+   local v_tag_pattern = "[%d%.]+[%-]?[%d]?"
+   local dlname_pattern = dlname_tpl:gsub("([%-%.])", "%%%1")
+   local pattern_left = dlname_pattern:match("^%g+" .. leaf.vmark)
+   local pattern_right = dlname_pattern:match(leaf.vmark .. "%g+$")
+   if pattern_left then
+      pattern_right = dlname_pattern:sub(string.len(pattern_left)+1)
+      pattern_left = pattern_left:gsub(leaf.vmark, "")
+      dlname_pattern = pattern_left .. v_tag_pattern .. pattern_right
+   end
+
+   local remote_version, v_digits, download_url, download_name
+   for _, r in ipairs(releases) do
+      remote_version = r.tag_name:match(v_tag_pattern)
+      for _, a in ipairs(r.assets) do
+         if a.name:match(dlname_pattern) then
+            download_name = a.name
+            download_url = a.browser_download_url
+            break
+         end
+      end
+      if remote_version and download_url then
+         break
+      end
+   end
+
+   return remote_version, download_name, download_url
+end
+
 function m.fetch (id)
-   local github_repo = "eden-emu/eden"
-   local v_api_url = "https://git.eden-emu.dev/api/v1/repos/eden-emu/eden/releases"
    local dl_arch = { x86_64 = "amd64", aarch64 = "aarch64" }
    if not dl_arch[cpu_arch] then
       io.stderr:write(string.format(
@@ -21,9 +66,7 @@ function m.fetch (id)
       "Eden-Linux-v%s-%s-gcc-standard.AppImage",
       leaf.vmark, dl_arch[cpu_arch]
    )
-   local v, n, u = leaf.fetch_github_release(
-      github_repo, dlname_tpl, { api_url = v_api_url, std_curl = true }
-   )
+   local v, n, u = m.fetch_release(dlname_tpl)
    if not u then
       return false
    end

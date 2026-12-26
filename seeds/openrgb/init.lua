@@ -8,6 +8,60 @@ m.resources = {
    { type = "copylink", basename = "openrgb-init.sh" },
 }
 
+function m.fetch_github_release (github_repo, dlname_tpl)
+   local api_url
+   api_url = "https://api.github.com/repos/%s/releases"
+   api_url = string.format(api_url, github_repo)
+
+   local cmdl, f, api_ret, obj
+   cmdl = leaf.github_curl_cmdl(api_url)
+   f = io.popen(cmdl)
+   api_ret = f:read("a")
+   f:close()
+   obj = json_decode(api_ret)
+   if not obj then
+      io.stderr:write(string.format("[error] invalid api return: %s\n", api_url))
+      return false
+   end
+
+   local releases = obj
+   if not releases then
+      return false
+   end
+
+   if not dlname_tpl then
+      return releases[1].tag_name
+   end
+
+   local v_tag_pattern = "release_%d%.%d"
+   local v_digit_pattern = "%d%.%d"
+   local dlname_pattern = dlname_tpl:gsub("([%-%.])", "%%%1")
+   local pattern_left = dlname_pattern:match("^%g+" .. leaf.vmark)
+   local pattern_right = dlname_pattern:match(leaf.vmark .. "%g+$")
+   if pattern_left then
+      pattern_right = dlname_pattern:sub(string.len(pattern_left)+1)
+      pattern_left = pattern_left:gsub(leaf.vmark, "")
+      dlname_pattern = pattern_left .. v_digit_pattern .. pattern_right
+   end
+
+   local remote_version, v_digits, download_url, download_name
+   for _, r in ipairs(releases) do
+      remote_version = r.tag_name:match(v_tag_pattern)
+      for _, a in ipairs(r.assets) do
+         if a.name:match(dlname_pattern) then
+            download_name = a.name
+            download_url = a.browser_download_url
+            break
+         end
+      end
+      if remote_version and download_url then
+         break
+      end
+   end
+
+   return remote_version, download_name, download_url
+end
+
 function m.fetch (id)
    local github_repo = "CalcProgrammer1/OpenRGB"
    local dl_arch = { x86_64 = "x86_64", aarch64 = "arm64" }
@@ -23,9 +77,10 @@ function m.fetch (id)
       dl_arch[cpu_arch]
    )
    dlname_tpl = string.format(dlname_tpl, leaf.vmark, "[%d%l]+")
-   local v, n, u = leaf.fetch_github_release(
-      github_repo, dlname_tpl, { tag_pattern = "release_%d%.%d" }
-   )
+   local v, n, u = m.fetch_github_release(github_repo, dlname_tpl)
+   if not u then
+      return false
+   end
    local db = load_db(id)
    db.remote_version = v
    db.download_name = n

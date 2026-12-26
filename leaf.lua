@@ -16,52 +16,46 @@ function m.github_curl_cmdl (url)
    return cmdl .. " --url " .. url
 end
 
-m.vmark = "%g+"
+m.vmark = ":xyz:"
 
-function m.fetch_github_release (github_repo, dlname_tpl, args)
-   if not args then
-      args = { api_url = nil, tag_pattern = nil, std_curl = nil }
-   end
+function m.fetch_github_release (github_repo, dlname_tpl)
    local api_url
    api_url = "https://api.github.com/repos/%s/releases"
    api_url = string.format(api_url, github_repo)
-   api_url = args.api_url or api_url
 
    local cmdl, f, api_ret, obj
    cmdl = m.github_curl_cmdl(api_url)
-   if args.std_curl then
-      cmdl = "curl -s " .. api_url
-   end
    f = io.popen(cmdl)
    api_ret = f:read("a")
    f:close()
    obj = json_decode(api_ret)
    if not obj then
       io.stderr:write(string.format("[error] invalid api return: %s\n", api_url))
-      return nil
+      return false
    end
 
-   local releases
-   if obj[1] and obj[1].tag_name then
-      releases = obj
-   elseif obj.tag_name then
-      releases = { obj }
-   end
+   local releases = obj
    if not releases then
-      return nil
+      return false
    end
 
    if not dlname_tpl then
       return releases[1].tag_name
    end
 
-   local dlname_pattern
-   dlname_pattern = dlname_tpl:gsub("([%-%.])", "%%%1")
+   local v_tag_pattern = "[%d%.]+[%-]?[%d]?"
+   local dlname_pattern = dlname_tpl:gsub("([%-%.])", "%%%1")
+   local pattern_left = dlname_pattern:match("^%g+" .. m.vmark)
+   local pattern_right = dlname_pattern:match(m.vmark .. "%g+$")
+   if pattern_left then
+      pattern_right = dlname_pattern:sub(string.len(pattern_left)+1)
+      pattern_left = pattern_left:gsub(m.vmark, "")
+      dlname_pattern = pattern_left .. v_tag_pattern .. pattern_right
+   end
 
-   local tag_pattern = args.tag_pattern or "^[v]?[%d%.]+[%-]?[%d]?$"
-   local remote_version, download_url, download_name
+   local remote_version, v_digits, download_url, download_name
    for _, r in ipairs(releases) do
-      remote_version = r.tag_name:match(tag_pattern)
+      remote_version = r.tag_name:match(v_tag_pattern)
       for _, a in ipairs(r.assets) do
          if a.name:match(dlname_pattern) then
             download_name = a.name
@@ -73,9 +67,8 @@ function m.fetch_github_release (github_repo, dlname_tpl, args)
          break
       end
    end
-   v_digits = remote_version:match("[%d%.]+[%-]?[%d]?$")
 
-   if not download_name:match(v_digits) then
+   if not download_name:match(v_tag_pattern) then
       local repo_name = github_repo:gsub("%g+/", "")
       local file_ext = ""
       file_ext = dlname_tpl:match("%.zip") or file_ext

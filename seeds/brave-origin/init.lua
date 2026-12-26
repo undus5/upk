@@ -7,6 +7,46 @@ m.resources = {
    { type = "entry", basename = "brave-origin.desktop", exec = "brave-origin" },
 }
 
+function m.fetch_github_release (dlname_tpl, api_url)
+   local cmdl, f, api_ret, obj
+   cmdl = leaf.github_curl_cmdl(api_url)
+   f = io.popen(cmdl)
+   api_ret = f:read("a")
+   f:close()
+   obj = json_decode(api_ret)
+   if not obj then
+      io.stderr:write(string.format("[error] invalid api return: %s\n", api_url))
+      return false
+   end
+
+   local release = obj
+   if not release then
+      return false
+   end
+
+   local v_tag_pattern = "[%d%.]+[%-]?[%d]?"
+   local dlname_pattern = dlname_tpl:gsub("([%-%.])", "%%%1")
+   local pattern_left = dlname_pattern:match("^%g+" .. leaf.vmark)
+   local pattern_right = dlname_pattern:match(leaf.vmark .. "%g+$")
+   if pattern_left then
+      pattern_right = dlname_pattern:sub(string.len(pattern_left)+1)
+      pattern_left = pattern_left:gsub(leaf.vmark, "")
+      dlname_pattern = pattern_left .. v_tag_pattern .. pattern_right
+   end
+
+   local remote_version, v_digits, download_url, download_name
+   remote_version = release.tag_name:match(v_tag_pattern)
+   for _, a in ipairs(release.assets) do
+      if a.name:match(dlname_pattern) then
+         download_name = a.name
+         download_url = a.browser_download_url
+         break
+      end
+   end
+
+   return remote_version, download_name, download_url
+end
+
 function m.fetch (id, channel)
    local chans = { beta = 1, nightly = 1 }
    if channel and not chans[channel] then
@@ -41,13 +81,10 @@ function m.fetch (id, channel)
       dlname_base, leaf.vmark, dl_arch[cpu_arch]
    )
 
-   local github_repo = "brave/brave-browser"
    local dl_base_url = "https://api.github.com/repos/brave/brave-browser/releases"
    local dl_api_url = string.format("%s/tags/v%s", dl_base_url, remote_version)
 
-   local v, n, u = leaf.fetch_github_release(
-      github_repo, dlname_tpl, { api_url = dl_api_url }
-   )
+   local v, n, u = m.fetch_github_release(dlname_tpl, dl_api_url)
    if not u then
       return false
    end
